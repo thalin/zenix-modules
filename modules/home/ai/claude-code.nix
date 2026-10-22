@@ -87,6 +87,14 @@ in
       # Sonnet agents the main thread delegates to; Explore overrides the built-in,
       # which otherwise runs on the main model.
       agentsDir = ./claude-code/agents;
+      mcpServers.nixos-search = {
+        command = "nix";
+        args = [
+          "run"
+          "github:utensils/mcp-nixos"
+          "--"
+        ];
+      };
     };
     # Saved workflows, run as /review-loop and /fleet-check.
     home.file."${config.programs.claude-code.configDir}/workflows".source = ./claude-code/workflows;
@@ -120,9 +128,17 @@ in
         worktree.baseRef = "fresh";
         enabledPlugins = {
           "mattpocock-skills@claude-plugins-official" = true;
-          "frontend-design@claude-plugins-official" = true;
+          # Declared false rather than dropped: the merge never removes keys.
+          "frontend-design@claude-plugins-official" = false;
           "worktrunk@worktrunk" = true;
         };
+        # Never used; keeps their descriptions out of the skill listing.
+        skillOverrides = lib.genAttrs [
+          "mattpocock-skills:diagnosing-bugs"
+          "mattpocock-skills:codebase-design"
+          "mattpocock-skills:wizard"
+          "mattpocock-skills:writing-for-agents"
+        ] (_: "off");
         extraKnownMarketplaces.worktrunk.source = {
           source = "github";
           repo = "max-sixty/worktrunk";
