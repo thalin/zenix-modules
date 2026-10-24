@@ -6,7 +6,7 @@
 # linux) because the plugin host dlopens plugins through cgo.
 { pkgs }:
 let
-  version = "8.0.11";
+  version = "8.0.38";
 in
 pkgs.buildGoModule {
   pname = "cli-proxy-api";
@@ -16,7 +16,7 @@ pkgs.buildGoModule {
     owner = "router-for-me";
     repo = "CLIProxyAPI";
     tag = "v${version}";
-    hash = "sha256-1QbpQwtVRml8q5pP4QPVJe2okCTgwzaftN9KK5MAfP4=";
+    hash = "sha256-oRCObfhjVvUo4jebEHm2x6G4AqbYq5SlWy7LcEOnHGU=";
   };
 
   vendorHash = "sha256-r3yWkdMcM40G9jV7MxW/qNv3E9WrHavFilW24quEf+8=";
