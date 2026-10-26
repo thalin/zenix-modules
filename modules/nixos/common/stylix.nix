@@ -1,4 +1,9 @@
-{ pkgs, inputs, ... }:
+{
+  config,
+  pkgs,
+  inputs,
+  ...
+}:
 {
   imports = [ inputs.stylix.nixosModules.stylix ];
 
@@ -8,7 +13,7 @@
     fonts = {
       monospace = {
         package = pkgs.nerd-fonts.fira-code;
-        name = "FiraCode";
+        name = "FiraCode Nerd Font Mono";
       };
       sansSerif = {
         package = pkgs.dejavu_fonts;
@@ -21,4 +26,18 @@
     };
     polarity = "dark";
   };
-} 
+
+  # Web terminals (e.g. Pangolin's browser SSH) hardcode "Menlo, ..., 'Courier New',
+  # monospace". Courier New resolves to Liberation Mono before the generic
+  # monospace is reached, so map Menlo to our Nerd Font to get powerline glyphs.
+  fonts.fontconfig.localConf = ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <alias binding="same">
+        <family>Menlo</family>
+        <prefer><family>${config.stylix.fonts.monospace.name}</family></prefer>
+      </alias>
+    </fontconfig>
+  '';
+}
