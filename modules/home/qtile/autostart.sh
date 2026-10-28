@@ -18,6 +18,9 @@ systemctl --user restart wallpaper-rotate.service
 # terminal-group auto-spawns) never gets a compositing-capable visual for
 # the rest of the session.
 systemctl --user restart picom.service
+# Same failure for the polkit agent (zen.gui.qtile), which has no
+# Restart= to recover on its own.
+systemctl --user restart polkit-gnome.service
 
 # Network manager applet
 # Removed this on nixws - may need to reenable for other machines

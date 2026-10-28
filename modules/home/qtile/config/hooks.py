@@ -32,7 +32,7 @@ def import_wayland_systemd_environment():
             "sh",
             "-c",
             "systemctl --user import-environment WAYLAND_DISPLAY "
-            "&& systemctl --user restart wpaperd.service",
+            "&& systemctl --user restart wpaperd.service polkit-gnome.service",
         ]
     )
 

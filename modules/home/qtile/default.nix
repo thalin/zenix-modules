@@ -65,6 +65,12 @@ in
       })
     ];
 
+    # Graphical polkit agent. Without one, pkexec falls back to its own tty
+    # agent, which polkit 127 rejects with "No session for cookie" no matter
+    # the password. The autostart scripts restart it once the display env
+    # is imported, as for picom.
+    services.polkit-gnome.enable = pkgs.stdenv.isLinux;
+
     programs.kitty = {
       enable = pkgs.stdenv.isLinux;
     };
