@@ -63,6 +63,26 @@ in
       shellAliases = {
         nix = "noglob nix";
       };
+
+      # Shells in a long-lived multiplexer server (herdr, tmux) keep the X
+      # auth cookie path from the login that started the server. SDDM makes
+      # a fresh /tmp/xauth_* per login and deletes the old one, so X clients
+      # (askpass, xdg-open, ...) fail with "Can't open display". Once the
+      # file is gone, re-read DISPLAY/XAUTHORITY from systemd --user, which
+      # qtile's autostart imports at each login.
+      initContent = lib.optionalString pkgs.stdenv.isLinux ''
+        _zen_refresh_xauth() {
+          [[ -n $XAUTHORITY && ! -e $XAUTHORITY ]] || return 0
+          local line
+          for line in ''${(f)"$(systemctl --user show-environment 2>/dev/null)"}; do
+            case $line in
+              XAUTHORITY=*|DISPLAY=*) export "$line" ;;
+            esac
+          done
+        }
+        autoload -Uz add-zsh-hook
+        add-zsh-hook precmd _zen_refresh_xauth
+      '';
     };
 
     programs.zoxide = {
