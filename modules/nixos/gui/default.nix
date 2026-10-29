@@ -5,7 +5,7 @@
 }: 
 let
   cfg = config.zen.gui;
-  inherit (lib) mkEnableOption mkIf;
+  inherit (lib) mkEnableOption mkOption mkIf types;
   inherit (lib.snowzen) mkIfElse;
 
   fileFilter = n: v: lib.strings.hasSuffix ".nix" n &&
@@ -22,6 +22,33 @@ in
     enable = mkEnableOption "zen config: enable system-level gui";
     xserver = mkEnableOption "zen config: enable xserver";
     wayland = mkEnableOption "zen config: enable wayland";
+    displayManager = mkOption {
+      type = types.enum [ "sddm" "lightdm" ];
+      default = "sddm";
+    };
+    # LightDM shows PAM prompts as they arrive (e.g. pam_u2f's "touch the
+    # device" or PIN prompt), which SDDM does not.
+    lightdm = {
+      greeter = mkOption {
+        type = types.enum [ "slick" "gtk" ];
+        default = "slick";
+      };
+      theme = {
+        package = mkOption {
+          type = types.package;
+          default = pkgs.gnome-themes-extra;
+        };
+        name = mkOption {
+          type = types.str;
+          default = "Adwaita-dark";
+        };
+      };
+      extraConfig = mkOption {
+        type = types.lines;
+        default = "";
+        description = "Appended to the greeter's config file.";
+      };
+    };
   };
 
   config = mkIf cfg.enable {
@@ -39,7 +66,7 @@ in
 
     # Enable SDDM display manager
     services.displayManager.sddm = {
-      enable = true;
+      enable = cfg.displayManager == "sddm";
       theme = "${pkgs.sddm-astronaut}/share/sddm/themes/sddm-astronaut-theme";
       # Cinematic video-background theme (see packages/ariel-sddm-theme) -
       # a Qt6 port, since the original Qt5-only theme is no longer
@@ -51,6 +78,17 @@ in
         pkgs.kdePackages.qtmultimedia
       ];
       wayland.enable = mkIfElse cfg.wayland true false;
+    };
+
+    # Background comes from the stylix lightdm target (stylix.image).
+    services.xserver.displayManager.lightdm = {
+      enable = cfg.displayManager == "lightdm";
+      greeters.${cfg.lightdm.greeter} = {
+        enable = true;
+        theme = { inherit (cfg.lightdm.theme) package name; };
+        cursorTheme = { inherit (config.stylix.cursor) package name size; };
+        inherit (cfg.lightdm) extraConfig;
+      };
     };
 
     stylix = {
