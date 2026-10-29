@@ -1,8 +1,8 @@
 {
-  config, lib, ...
+  config, lib, pkgs, ...
 }:
 let
-  inherit (lib) mkEnableOption mkIf;
+  inherit (lib) mkEnableOption mkIf mkForce;
   inherit (lib.snowzen) mkIfElse;
 
   guicfg = config.zen.gui;
@@ -13,11 +13,10 @@ in
     enable = mkEnableOption "zen config: enable Qtile window manager";
   };
 
-  # services.xserver.windowManager.qtile unconditionally ships both an
-  # x11 session ("qtile") and a wayland session ("qtile-wayland") via
-  # sessionPackages (the qtile derivation bundles both .desktop files), so
-  # there's no per-backend session to toggle here - just which one SDDM
-  # preselects.
+  # services.xserver.windowManager.qtile registers the whole qtile package as
+  # a session package, and it carries both an x11 and a wayland qtile.desktop
+  # with the same name, so the display manager lists Qtile twice. Unless
+  # wayland is enabled, register only the x11 session.
   config = mkIf cfg.enable {
     services.xserver = {
       windowManager.qtile = {
@@ -35,5 +34,14 @@ in
     };
 
     services.displayManager.defaultSession = mkIfElse guicfg.wayland "qtile-wayland" "qtile";
+
+    services.displayManager.sessionPackages = mkIf (!guicfg.wayland) (mkForce [
+      (pkgs.runCommand "qtile-xsession" {
+        passthru.providedSessions = [ "qtile" ];
+      } ''
+        mkdir -p $out/share/xsessions
+        cp ${config.services.xserver.windowManager.qtile.finalPackage}/share/xsessions/qtile.desktop $out/share/xsessions/
+      '')
+    ]);
   };
 }

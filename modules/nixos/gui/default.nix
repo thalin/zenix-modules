@@ -89,7 +89,18 @@ in
         cursorTheme = { inherit (config.stylix.cursor) package name size; };
         inherit (cfg.lightdm) extraConfig;
       };
+      # Greeters request "default" when a user's saved AccountsService
+      # session doesn't match an installed one; resolve it to the real one.
+      extraSeatDefaults = ''
+        user-session=${config.services.displayManager.defaultSession}
+      '';
     };
+
+    # Keep root out of the greeter's user list. AccountsService otherwise
+    # lists root once it has a record with SystemAccount=false.
+    systemd.tmpfiles.rules = mkIf (cfg.displayManager == "lightdm") [
+      ''f+ /var/lib/AccountsService/users/root 0600 root root - [User]\nSystemAccount=true\n''
+    ];
 
     stylix = {
       cursor = {
