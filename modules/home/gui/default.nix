@@ -44,11 +44,6 @@ in
         };
       };
     };
-
-    home.packages = with pkgs; [
-      # Screen locker
-      xsecurelock
-    ];
   };
 
   # services.network-manager-applet.enable = true;

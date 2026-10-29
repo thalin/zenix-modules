@@ -54,6 +54,7 @@ in
       pkgs.xev
       pkgs.flameshot
       pkgs.wlr-randr
+      pkgs.xsecurelock # screen locker, mod+shift+l
     ] ++ lib.optionals (cfg.settings.notifications or false) [
       pkgs.libnotify # notify-send, for the bar's Notify widget to show
     ] ++ lib.optionals (cfg.settings ? timers) [
