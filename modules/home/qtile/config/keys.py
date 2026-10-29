@@ -98,7 +98,9 @@ keys = [
     Key(
         [mod, shift],
         "l",
-        lazy.spawn(cmd="xsecurelock", env={"XSECURELOCK_NO_COMPOSITE": "1"}),
+        # Set the variable via env(1): spawn(env=...) replaces the whole
+        # environment, dropping DISPLAY, so xsecurelock exits immediately.
+        lazy.spawn("env XSECURELOCK_NO_COMPOSITE=1 xsecurelock"),
     ),
     Key([alt, ctrl], "s", lazy.spawn("gnome-screenshot -a")),
     # Toggle between different layouts as defined below
