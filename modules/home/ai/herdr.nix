@@ -6,13 +6,16 @@
 }:
 let
   cfg = config.zen.ai.herdr;
-  inherit (lib) mkEnableOption mkIf;
+  inherit (lib) mkEnableOption mkIf optional;
 in
 {
-  options.zen.ai.herdr.enable = mkEnableOption "zen home: enable herdr tools";
+  options.zen.ai.herdr = {
+    enable = mkEnableOption "zen home: enable herdr tools";
+    desktop.enable = mkEnableOption "zen home: enable the herdr desktop app";
+  };
 
   config = mkIf cfg.enable {
-    home.packages = with pkgs; [ herdr ];
+    home.packages = with pkgs; [ herdr ] ++ optional cfg.desktop.enable herdr-desktop;
 
     # TODO: switch to programs.herdr.settings once home-manager/release-26.05
     # includes the herdr module (merged in main at modules/programs/herdr.nix)
