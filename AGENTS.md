@@ -47,4 +47,4 @@ the directory conventions. Both are in the workspace root, one level above this 
 ## Subdirectories
 
 - [modules/](modules/AGENTS.md) — nixos/ and home/ module trees (zen.* options): Snowfall categories auto-import siblings; zenix/ aggregates; roles/suites group them
-- [packages/](packages/AGENTS.md) — packages missing from or too old in nixpkgs (openrig, paperclipai, cli-proxy-api, …) and how to bump them
+- [packages/](packages/AGENTS.md) — packages missing from or too old in nixpkgs (paperclipai, cli-proxy-api, …) and how to bump them
