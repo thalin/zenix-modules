@@ -1,6 +1,6 @@
 # modules/home/ai/
 
-Home-manager modules for AI coding tools (`zen.ai.*`): claude-code, codex, cursor, gemini, herdr, paperclip, pi-coding-agent, t3code, voxtype, worktrunk. `default.nix` auto-imports every sibling `*.nix`, so a new tool is just a new file (and `git add` it).
+Home-manager modules for AI coding tools (`zen.ai.*`): claude-code, gemini (antigravity-cli), herdr, pi-coding-agent, voxtype, worktrunk. `default.nix` auto-imports every sibling `*.nix`, so a new tool is just a new file (and `git add` it).
 
 ## claude-code/ (no doc file there, by design)
 

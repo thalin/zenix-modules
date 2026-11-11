@@ -10,8 +10,8 @@ let
 in
 {
   options.zen.ai.gemini-ai.enable = mkEnableOption "zen home: enable gemini-ai tools";
-  
+
   config = mkIf cfg.enable {
-    home.packages = with pkgs; [ antigravity-ide antigravity-cli ];
+    home.packages = with pkgs; [ antigravity-cli ];
   };
 }
