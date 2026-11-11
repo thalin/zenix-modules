@@ -7,15 +7,34 @@
 let
   cfg = config.zen.ai.herdr;
   inherit (lib) mkEnableOption mkIf optional;
+  claudeUsage = cfg.desktop.enable && cfg.desktop.claudeUsage.enable;
 in
 {
   options.zen.ai.herdr = {
     enable = mkEnableOption "zen home: enable herdr tools";
-    desktop.enable = mkEnableOption "zen home: enable the herdr desktop app";
+    desktop = {
+      enable = mkEnableOption "zen home: enable the herdr desktop app";
+      claudeUsage.enable =
+        mkEnableOption "zen home: install the claude-usage mod (Claude subscription limits) for the herdr desktop app"
+        // {
+          default = true;
+        };
+    };
   };
 
   config = mkIf cfg.enable {
     home.packages = with pkgs; [ herdr ] ++ optional cfg.desktop.enable herdr-desktop;
+
+    # herdr-app mods are folders of files it hot-reloads; the app also writes
+    # its own files (jsconfig.json, .d.ts) into the folder, so link the files
+    # one by one rather than the folder. Placing it on screen is up to a
+    # layout, which stays hand-managed (see docs/herdr.md in the workspace).
+    xdg.configFile."herdr-app/mods/claude-usage/main.js" = mkIf claudeUsage {
+      source = ./herdr-app/claude-usage/main.js;
+    };
+    xdg.configFile."herdr-app/mods/claude-usage/mod.json" = mkIf claudeUsage {
+      source = ./herdr-app/claude-usage/mod.json;
+    };
 
     # TODO: switch to programs.herdr.settings once home-manager/release-26.05
     # includes the herdr module (merged in main at modules/programs/herdr.nix)
