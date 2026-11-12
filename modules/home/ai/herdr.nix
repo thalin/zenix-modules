@@ -15,7 +15,7 @@ in
     desktop = {
       enable = mkEnableOption "zen home: enable the herdr desktop app";
       claudeUsage.enable =
-        mkEnableOption "zen home: install the claude-usage mod (Claude subscription limits) for the herdr desktop app"
+        mkEnableOption "zen home: install the claude-usage mod (Claude and Antigravity subscription limits) for the herdr desktop app"
         // {
           default = true;
         };
