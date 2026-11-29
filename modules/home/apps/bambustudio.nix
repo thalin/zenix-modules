@@ -3,15 +3,11 @@
 # upstream package.
 { pkgs, config, lib, ... }:
 let
-  version = "2.1.1";
-  appimageName = "Bambu_Studio_ubuntu-24.04_PR-7292.AppImage";
-  zipUrl = "https://github.com/bambulab/BambuStudio/releases/download/v02.01.01.52/BambuStudio_ubuntu-24.04_PR-7292.zip";
-  zipSha256 = "sha256-0xQqDlW0yHnshy6O7nsmOGT49XsLjf6Y8TPnyohp7Sc=";
-  srcZipped = pkgs.fetchzip {
-    url = zipUrl;
-    sha256 = zipSha256;
+  version = "2.9.2";
+  appimagePath = pkgs.fetchurl {
+    url = "https://github.com/bambulab/BambuStudio/releases/download/v02.09.02.62/BambuStudio_ubu24-v02.09.02.62-20261124164959.AppImage";
+    hash = "sha256-AanSUXnfZJXss9QCYoIysxoQz/H4mR8FKYg4Ot9oDuo=";
   };
-  appimagePath = "${srcZipped}/${appimageName}";
   bambu-studio = pkgs.appimageTools.wrapType2 {
     name = "BambuStudio";
     pname = "bambustudio";
