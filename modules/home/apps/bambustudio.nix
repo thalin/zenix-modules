@@ -13,6 +13,8 @@ let
     pname = "bambustudio";
     inherit version;
     appimageContents = pkgs.appimageTools.extract {
+      pname = "bambustudio";
+      inherit version;
       src = appimagePath;
     };
     src = appimagePath;

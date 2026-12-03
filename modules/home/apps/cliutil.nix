@@ -13,7 +13,8 @@ in
     home.packages = with pkgs; [
       pciutils
       #usbutils
-      silver-searcher
+      # silver-searcher was removed in 26.11; sparrow is still on 26.05.
+      (pkgs.silver-searcher-ng or pkgs.silver-searcher)
       #psmisc
       fzf
       p7zip

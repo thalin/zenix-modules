@@ -46,7 +46,6 @@ in
 
     home.packages = lib.optionals (pkgs.stdenv.isLinux) [ 
       pkgs.networkmanagerapplet
-      pkgs.nitrogen
       pkgs.picom
       pkgs.kitty
       pkgs.xf86inputsynaptics # syndaemon/synclient
