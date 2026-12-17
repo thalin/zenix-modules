@@ -215,17 +215,16 @@
         "flake-utils": "flake-utils"
       },
       "locked": {
-        "lastModified": 1715533576,
-        "narHash": "sha256-fT4ppWeCJ0uR300EH3i7kmgRZnAVxrH+XtK09jQWihk=",
+        "lastModified": 1796379389,
+        "narHash": "sha256-frjoYpfw9HTCF5CKmpoGOrmEz5Oa+FVeUIknCZoqpXc=",
         "owner": "gytis-ivaskevicius",
         "repo": "flake-utils-plus",
-        "rev": "3542fe9126dc492e53ddd252bb0260fe035f2c0f",
+        "rev": "5589d54847c8e6a000d6312e58920fd5e611f159",
         "type": "github"
       },
       "original": {
         "owner": "gytis-ivaskevicius",
         "repo": "flake-utils-plus",
-        "rev": "3542fe9126dc492e53ddd252bb0260fe035f2c0f",
         "type": "github"
       }
     },
@@ -421,16 +420,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1765361626,
-        "narHash": "sha256-kX0Dp/kYSRbQ+yd9e3lmmUWdNbipufvKfL2IzbrSpnY=",
-        "owner": "snowfallorg",
-        "repo": "lib",
-        "rev": "c566ad8b7352c30ec3763435de7c8f1c46ebb357",
+        "lastModified": 1797523847,
+        "narHash": "sha256-9gQNw2NXHsms7nRsZEGFEUmu/0RlITfgLgGkxmRUQJk=",
+        "owner": "thalin",
+        "repo": "snowfall-lib",
+        "rev": "0b31b135bc030dc01b8b4bc52b7cbcbbf54cf20b",
         "type": "github"
       },
       "original": {
-        "owner": "snowfallorg",
-        "repo": "lib",
+        "owner": "thalin",
+        "repo": "snowfall-lib",
         "type": "github"
       }
     },

@@ -6,7 +6,7 @@
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
     snowfall-lib = {
-      url = "github:snowfallorg/lib";
+      url = "github:thalin/snowfall-lib"; # fork of the unmaintained snowfallorg/lib
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
