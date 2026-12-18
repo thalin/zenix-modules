@@ -123,6 +123,13 @@ in
         };
         # allow/deny are left out so "always allow" answers survive activation.
         permissions.defaultMode = "auto";
+        # Approve these project .mcp.json servers (the workspace's) by name, so
+        # sessions, including unattended herdr routines, don't stop to ask.
+        enabledMcpjsonServers = [
+          "context7"
+          "exa"
+          "nixos-search"
+        ];
         model = "opus";
         effortLevel = "medium";
         worktree.baseRef = "fresh";

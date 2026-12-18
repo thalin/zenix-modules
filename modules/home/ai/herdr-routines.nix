@@ -23,6 +23,7 @@ let
     runtimeInputs = with pkgs; [
       jq
       coreutils
+      git
       libnotify
       herdr-core # hc
       herdr-desktop # herdr-app

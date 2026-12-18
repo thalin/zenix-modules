@@ -65,6 +65,25 @@ fi
 
 # --- First run today: open a new thread -------------------------------------
 
+# Claude Code asks whether to trust a folder the first time it runs there, and
+# has no setting to pre-accept it: acceptance lives in ~/.claude.json, keyed on
+# the git root. The routine's folder is declared in Nix, so accept it here,
+# only when it isn't already (running sessions also write this file). Claude
+# never saves trust for the home folder, so a routine there still asks.
+trust_root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$cwd")
+claude_json=$HOME/.claude.json
+if [[ -s $claude_json ]] &&
+  ! jq -e --arg p "$trust_root" '.projects[$p].hasTrustDialogAccepted == true' "$claude_json" >/dev/null; then
+  tmp=$(mktemp "$claude_json.XXXXXX")
+  if jq --arg p "$trust_root" '.projects[$p].hasTrustDialogAccepted = true' "$claude_json" >"$tmp"; then
+    chmod --reference="$claude_json" "$tmp"
+    mv -f "$tmp" "$claude_json"
+    log "trusted $trust_root for Claude"
+  else
+    rm -f "$tmp"
+  fi
+fi
+
 claude=$(command -v claude)
 argv=$(jq -c --arg c "$claude" '[$c] + .claudeArgs' "$cfg")
 task="Scheduled routine \"$name\", first run of $today. This tab is today's thread \
