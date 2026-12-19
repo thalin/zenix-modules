@@ -85,7 +85,8 @@ if [[ -s $claude_json ]] &&
 fi
 
 claude=$(command -v claude)
-argv=$(jq -c --arg c "$claude" '[$c] + .claudeArgs' "$cfg")
+# End with -- so a variadic flag like --allowedTools can't swallow the prompt.
+argv=$(jq -c --arg c "$claude" '[$c] + .claudeArgs + ["--"]' "$cfg")
 task="Scheduled routine \"$name\", first run of $today. This tab is today's thread \
 for it: later runs today will be sent into this conversation, so compare \
 against earlier results here.
