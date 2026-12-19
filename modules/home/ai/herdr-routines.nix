@@ -17,6 +17,74 @@ let
     ;
 
   enabled = filterAttrs (_: r: r.enable) cfg.tasks;
+  dash = cfg.dashboard;
+  dashOn = dash.enable && enabled != { };
+  dashUrl = "http://127.0.0.1:${toString dash.port}/";
+
+  dashConfig = pkgs.writeText "routine-dashboard.json" (
+    builtins.toJSON {
+      inherit (dash) stateDir title retentionDays repos;
+      url = if dash.serve then dashUrl else "file://${dash.stateDir}/site/index.html";
+      routines = lib.mapAttrs (_: r: { inherit (r) schedule; }) enabled;
+    }
+  );
+
+  reportPy = pkgs.writers.writePython3 "routine-report" {
+    flakeIgnore = [
+      "E501"
+      "W503"
+      "W504"
+    ];
+  } (builtins.readFile ./herdr-app/routines/routine-report.py);
+
+  report = pkgs.writeShellApplication {
+    name = "routine-report";
+    runtimeInputs = [ pkgs.gh ];
+    text = ''
+      export ROUTINE_DASHBOARD_CONFIG=${dashConfig}
+      exec ${reportPy} "$@"
+    '';
+  };
+
+  # Appended to every routine's prompt when the dashboard is on, so current and
+  # future routines report and file tickets the same way.
+  reportingInstructions = name: ''
+
+
+    ---
+    Reporting (every run, including later runs in this thread):
+    When you're done, record this run on the routine dashboard (${dashUrl}):
+
+      routine-report post --routine ${name} --status <ok|attention|failing> \
+        --headline "<one-line result>" \
+        [--action "<task for a human>"]... [--ticket <issue url>]... <<'EOF'
+      <short plain-language summary: what you checked and what you found.
+      A few lines or bullets, no log dumps.>
+      EOF
+
+    - ok: nothing needs doing. attention: a human should act soon.
+      failing: something is broken now, or you couldn't complete the check.
+    - One --action per concrete thing a human must do, written as an
+      instruction ("Approve the es2 restart", "Run `just update` ..."). Leave
+      it out when there's nothing to do.
+
+    Tickets: every real problem that needs follow-up work gets a GitHub issue
+    in the repo where the fix belongs. Skip noise that cleared up on its own.
+    1. `routine-report tickets` lists the open issues in all repos, tagged with
+       the routine that opened them. If one already covers the problem, reuse
+       it. Comment on it (`routine-report comment <url> --routine ${name} <<'EOF'`)
+       only when you have materially new information.
+    2. Otherwise run
+         routine-report ticket --routine ${name} --repo <owner/name> \
+           --title "<specific title>" <<'EOF'
+         <what's wrong, evidence (short log excerpts, metric values), suggested fix>
+         EOF
+       It prints the issue URL.
+    Pass every ticket for this run, new or reused, to `post` with --ticket.
+    Repos and what belongs in each:
+    ${lib.concatStringsSep "
+" (lib.mapAttrsToList (r: d: "  - ${r}: ${d}") dash.repos)}
+  '';
 
   runner = pkgs.writeShellApplication {
     name = "herdr-routine";
@@ -37,8 +105,15 @@ let
     pkgs.writeText "herdr-routine-${name}.json" (
       builtins.toJSON {
         inherit name;
-        inherit (r) prompt cwd claudeArgs;
+        inherit (r) cwd;
         inherit (cfg) space;
+        prompt = r.prompt + lib.optionalString dashOn (reportingInstructions name);
+        claudeArgs =
+          r.claudeArgs
+          ++ lib.optionals dashOn [
+            "--allowedTools"
+            "Bash(routine-report:*)"
+          ];
       }
     );
 
@@ -50,6 +125,62 @@ let
 in
 {
   options.zen.ai.herdr.desktop.routines = {
+    dashboard = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          Whether routines report to a local dashboard page with `routine-report`,
+          and open GitHub issues for problems they find. Adds reporting
+          instructions to every routine's prompt and pre-approves
+          `routine-report` for them.
+        '';
+      };
+      title = mkOption {
+        type = types.str;
+        default = "Routines";
+        description = "Dashboard page title.";
+      };
+      stateDir = mkOption {
+        type = types.str;
+        default = "${config.xdg.stateHome}/routine-dashboard";
+        defaultText = lib.literalExpression ''"''${config.xdg.stateHome}/routine-dashboard"'';
+        description = "Where run reports, the ticket cache and the generated site live.";
+      };
+      retentionDays = mkOption {
+        type = types.ints.positive;
+        default = 60;
+        description = "Days of run reports to keep.";
+      };
+      repos = mkOption {
+        type = types.attrsOf types.str;
+        default = { };
+        example = {
+          "owner/nixos-config" = "NixOS hosts, services and deploys";
+        };
+        description = ''
+          GitHub repos whose open issues the dashboard lists, and where routines
+          may open tickets, each with a description of what belongs there (the
+          routines route issues by it). Uses the user's `gh` login.
+        '';
+      };
+      serve = mkOption {
+        type = types.bool;
+        default = true;
+        description = "Serve the dashboard on 127.0.0.1 (otherwise open the file directly).";
+      };
+      port = mkOption {
+        type = types.port;
+        default = 8790;
+        description = "Local port the dashboard is served on.";
+      };
+      refreshInterval = mkOption {
+        type = types.str;
+        default = "*:0/15";
+        description = "OnCalendar expression for re-fetching open issues and re-rendering the page.";
+      };
+    };
+
     space = mkOption {
       type = types.str;
       default = "Routines";
@@ -104,9 +235,30 @@ in
   };
 
   config = mkIf (herdr.enable && herdr.desktop.enable && enabled != { }) {
-    home.packages = [ runner ];
+    home.packages = [ runner ] ++ lib.optional dashOn report;
 
-    systemd.user.services = mapAttrs' (
+    systemd.user.services =
+      lib.optionalAttrs dashOn {
+        routine-dashboard-refresh = {
+          Unit.Description = "Refresh the routine dashboard's open-ticket list";
+          Service = {
+            Type = "oneshot";
+            ExecStart = "${lib.getExe report} render --refresh";
+          };
+        };
+      }
+      // lib.optionalAttrs (dashOn && dash.serve) {
+        routine-dashboard = {
+          Unit.Description = "Routine dashboard on ${dashUrl}";
+          Service = {
+            ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p ${dash.stateDir}/site";
+            ExecStart = "${lib.getExe pkgs.python3} -m http.server --bind 127.0.0.1 --directory ${dash.stateDir}/site ${toString dash.port}";
+            Restart = "on-failure";
+          };
+          Install.WantedBy = [ "default.target" ];
+        };
+      }
+      // mapAttrs' (
       name: r:
       nameValuePair "herdr-routine-${name}" {
         Unit.Description = "herdr routine ${name}";
@@ -118,7 +270,18 @@ in
       }
     ) enabled;
 
-    systemd.user.timers = mapAttrs' (
+    systemd.user.timers =
+      lib.optionalAttrs dashOn {
+        routine-dashboard-refresh = {
+          Unit.Description = "Refresh the routine dashboard's open-ticket list";
+          Timer = {
+            OnCalendar = dash.refreshInterval;
+            OnStartupSec = "1min";
+          };
+          Install.WantedBy = [ "timers.target" ];
+        };
+      }
+      // mapAttrs' (
       name: r:
       nameValuePair "herdr-routine-${name}" {
         Unit.Description = "herdr routine ${name}";
