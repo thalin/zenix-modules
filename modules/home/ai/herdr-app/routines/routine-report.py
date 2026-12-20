@@ -10,7 +10,11 @@ Configuration comes from the JSON file in $ROUTINE_DASHBOARD_CONFIG (written
 by the zenix `herdr-routines.nix` module):
   {"stateDir", "title", "retentionDays", "url",
    "repos": {"owner/name": "what belongs there"},
-   "routines": {"name": {"schedule": "..."}}}
+   "routines": {"name": {"schedule": "...", "watchRepo": "owner/name" | null}}}
+
+`watch` lets a routine work through its watched issues (open, labelled
+`watch:<routine>`, in the routine's `watchRepo`) without a general `gh issue`
+permission: it can list and view them, and comment on or close only those.
 
 Layout under stateDir:
   reports/<YYYY-MM-DD>/<routine>/<HHMMSSffffff>.json   one file per run
@@ -211,10 +215,83 @@ def cmd_comment(a):
         die("empty comment")
     if a.routine:
         body += f"\n\n_— `{a.routine}` routine, {now().strftime('%Y-%m-%d %H:%M %Z')}_"
+    check_repo(m[1])
     p = gh("issue", "comment", m[2], "-R", m[1], "--body-file", "-", stdin=body)
     if p.returncode != 0:
         die(f"gh issue comment failed: {p.stderr.strip()}")
     print(p.stdout.strip())
+
+
+# --- watch ------------------------------------------------------------------
+
+
+def watch_scope(routine):
+    check_routine(routine)
+    repo = ROUTINES.get(routine, {}).get("watchRepo")
+    if not repo:
+        die(f"routine {routine!r} has no watchRepo configured")
+    return repo, f"watch:{routine}"
+
+
+def watched_issue(routine, number):
+    """The open issue `number` in the routine's watchRepo, if it carries its watch label."""
+    repo, label = watch_scope(routine)
+    p = gh("issue", "view", str(number), "-R", repo, "--json", "number,title,url,state,labels")
+    if p.returncode != 0:
+        die(f"gh issue view failed: {p.stderr.strip()}")
+    i = json.loads(p.stdout)
+    if label not in {lb["name"] for lb in i["labels"]}:
+        die(f"{repo}#{number} isn't labelled {label}")
+    if i["state"] != "OPEN":
+        die(f"{repo}#{number} isn't open")
+    return repo, i
+
+
+def watch_body(a):
+    body = a.body.strip()
+    if not body:
+        die("empty comment")
+    return body + f"\n\n_— `{a.routine}` routine, {now().strftime('%Y-%m-%d %H:%M %Z')}_"
+
+
+def cmd_watch_list(a):
+    repo, label = watch_scope(a.routine)
+    p = gh("issue", "list", "-R", repo, "--state", "open", "--label", label,
+           "--limit", "100", "--json", "number,title,url")
+    if p.returncode != 0:
+        die(f"gh issue list failed: {p.stderr.strip()}")
+    for i in json.loads(p.stdout):
+        print(f"{i['number']}\t{i['title']}\t{i['url']}")
+
+
+def cmd_watch_view(a):
+    repo, i = watched_issue(a.routine, a.number)
+    p = gh("issue", "view", str(i["number"]), "-R", repo, "--json", "title,body,comments,url")
+    if p.returncode != 0:
+        die(f"gh issue view failed: {p.stderr.strip()}")
+    d = json.loads(p.stdout)
+    print(f"{d['title']}\n{d['url']}\n\n{d['body'].strip()}")
+    for c in d["comments"]:
+        print(f"\n--- {c['author']['login']}, {c['createdAt']}\n{c['body'].strip()}")
+
+
+def cmd_watch_comment(a):
+    repo, i = watched_issue(a.routine, a.number)
+    p = gh("issue", "comment", str(i["number"]), "-R", repo, "--body-file", "-", stdin=watch_body(a))
+    if p.returncode != 0:
+        die(f"gh issue comment failed: {p.stderr.strip()}")
+    print(p.stdout.strip())
+
+
+def cmd_watch_close(a):
+    repo, i = watched_issue(a.routine, a.number)
+    p = gh("issue", "close", str(i["number"]), "-R", repo, "--reason", "completed",
+           "--comment", watch_body(a))
+    if p.returncode != 0:
+        die(f"gh issue close failed: {p.stderr.strip()}")
+    print(i["url"])
+    refresh_tickets([repo])
+    render()
 
 
 def cmd_tickets(a):
@@ -592,6 +669,23 @@ def main():
     p.add_argument("--routine")
     p.add_argument("--body", help="comment text (default: stdin)")
     p.set_defaults(func=cmd_comment)
+
+    p = sub.add_parser("watch", help="the routine's watched issues (labelled watch:<routine>)")
+    wsub = p.add_subparsers(dest="watch_cmd", required=True)
+    w = wsub.add_parser("list", help="list the open watched issues")
+    w.add_argument("--routine", required=True)
+    w.set_defaults(func=cmd_watch_list)
+    w = wsub.add_parser("view", help="show a watched issue with its comments")
+    w.add_argument("number", type=int)
+    w.add_argument("--routine", required=True)
+    w.set_defaults(func=cmd_watch_view)
+    for name, func, what in (("comment", cmd_watch_comment, "comment on"),
+                             ("close", cmd_watch_close, "close as completed, with a comment,")):
+        w = wsub.add_parser(name, help=f"{what} a watched issue (text only via --body)")
+        w.add_argument("number", type=int)
+        w.add_argument("--routine", required=True)
+        w.add_argument("--body", required=True)
+        w.set_defaults(func=func)
 
     p = sub.add_parser("tickets", help="list open issues across the configured repos")
     p.add_argument("--routine", help="only issues opened by this routine")

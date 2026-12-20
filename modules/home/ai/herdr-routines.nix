@@ -25,7 +25,7 @@ let
     builtins.toJSON {
       inherit (dash) stateDir title retentionDays repos;
       url = if dash.serve then dashUrl else "file://${dash.stateDir}/site/index.html";
-      routines = lib.mapAttrs (_: r: { inherit (r) schedule; }) enabled;
+      routines = lib.mapAttrs (_: r: { inherit (r) schedule watchRepo; }) enabled;
     }
   );
 
@@ -113,7 +113,10 @@ let
           ++ lib.optionals dashOn [
             "--allowedTools"
             "Bash(routine-report:*)"
-          ];
+          ]
+          ++ lib.optionals (cfg.denyRead != [ ]) (
+            [ "--disallowedTools" ] ++ map (path: "Read(${path})") cfg.denyRead
+          );
       }
     );
 
@@ -187,6 +190,23 @@ in
       description = "Name of the herdr desktop space that routine tabs open in.";
     };
 
+    denyRead = mkOption {
+      type = types.listOf types.str;
+      default = [
+        "~/.ssh/**"
+        "~/.config/sops/**"
+        "~/.config/gh/**"
+        "~/.gnupg/**"
+      ];
+      description = ''
+        Paths every routine is denied reading (`--disallowedTools "Read(<path>)"`).
+        Routines read untrusted text (logs, web pages), so keep keys and tokens
+        out of reach. Claude applies these to its file tools and to recognised
+        shell reads (`cat`, redirects); programs that open files themselves,
+        like `ssh` or `gh`, still work.
+      '';
+    };
+
     tasks = mkOption {
       default = { };
       description = ''
@@ -227,6 +247,16 @@ in
                 "Bash(journalctl:*)"
               ];
               description = "Extra arguments for `claude`, e.g. tool permissions.";
+            };
+            watchRepo = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              example = "owner/name";
+              description = ''
+                Repo whose open issues labelled `watch:<name>` this routine
+                may list, view, comment on and close with `routine-report watch`,
+                instead of a general `gh issue` permission. Requires the dashboard.
+              '';
             };
           };
         }
