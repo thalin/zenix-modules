@@ -109,6 +109,73 @@ def group_steam_windows(client):
         client.togroup(steam_group)
 
 
+# wm_class prefixes (lowercase) of password prompts that grab the keyboard
+# and pointer while open.
+PROMPT_WM_CLASS_PREFIXES = ("gcr-prompter", "pinentry", "ssh-askpass")
+
+
+# Password prompts currently open, oldest first.
+_open_prompts = []
+
+
+def _is_password_prompt(client):
+    window = getattr(client, "window", None)
+    if window is None:
+        return False
+    wm_class = window.get_wm_class() or ()
+    return any(c.lower().startswith(PROMPT_WM_CLASS_PREFIXES) for c in wm_class)
+
+
+def _surface_prompt(client):
+    """Move a prompt to the visible group, then centre, raise and focus it."""
+    if client.defunct:
+        return
+    current = client.qtile.current_group
+    if client.group is not current:
+        client.togroup(current.name)
+    client.floating = True
+    client.center()
+    client.bring_to_front()
+    current.focus(client, warp=False)
+
+
+@hook.subscribe.client_managed
+def surface_password_prompts(client):
+    """Keep password prompts visible and focused while they are open.
+
+    gcr-prompter (gnome-keyring unlock), pinentry and ssh-askpass grab the
+    keyboard and pointer for as long as they are open. If one sits on a
+    group that isn't on screen, or behind other windows, the session looks
+    frozen: nothing responds, and nothing shows why. This happens on hosts
+    that log in with a YubiKey PIN, where PAM can't unlock the login keyring
+    and the first app to ask for it (often a browser restoring its session
+    at login) opens gcr-prompter.
+    """
+    if not _is_password_prompt(client):
+        return
+    logger.info(f"Surfacing password prompt {client.window.get_wm_class()}")
+    _open_prompts.append(client)
+    _surface_prompt(client)
+
+
+@hook.subscribe.client_focus
+def keep_password_prompt_focused(client):
+    """Take focus back for an open prompt when another window grabs it.
+
+    Deferred with call_soon so the refocus doesn't run inside the focus
+    change that fired this hook.
+    """
+    if not _open_prompts or client in _open_prompts:
+        return
+    client.qtile.call_soon(_surface_prompt, _open_prompts[-1])
+
+
+@hook.subscribe.client_killed
+def forget_password_prompt(client):
+    if client in _open_prompts:
+        _open_prompts.remove(client)
+
+
 @hook.subscribe.startup_complete
 def configure_wayland_outputs():
     """Apply wayland_outputs via wlr-randr once the wayland backend is up.
