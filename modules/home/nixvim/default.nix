@@ -24,6 +24,10 @@ in
     programs.nixvim = {
       enable = true;
 
+      # Build neovim and plugins from the host's nixpkgs, not nixvim's own
+      # pin, so security fixes arrive with `just update`.
+      nixpkgs.useGlobalPackages = true;
+
       defaultEditor = true;
 
       viAlias = true;
