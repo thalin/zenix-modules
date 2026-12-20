@@ -16,6 +16,15 @@ in
     type = types.str;
     description = "zen config: override ollama host";
   };
+  options.zen.ai.ollama.openFirewall = mkOption {
+    default = false;
+    type = types.bool;
+    description = ''
+      zen config: open the ollama port in the firewall. The API has no
+      authentication, so only enable this together with a non-local host
+      on a trusted network.
+    '';
+  };
   
   config = mkIf cfg.enable {
     services = {
@@ -24,7 +33,7 @@ in
         rocmOverrideGfx = "11.0.1";
         host = cfg.host;
         port = 11434;
-        openFirewall = true;
+        openFirewall = cfg.openFirewall;
         package = pkgs.ollama-rocm;
       };
       open-webui = {
