@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  inputs,
   ...
 }:
 let
@@ -41,6 +42,21 @@ in
   options.zen.ai.claude-code = {
     enable = mkEnableOption "zen home: enable claude-code tools";
 
+    nixosSearch.package = mkOption {
+      type = types.package;
+      default =
+        if inputs ? mcp-nixos then
+          inputs.mcp-nixos.packages.${pkgs.stdenv.hostPlatform.system}.default
+        else
+          pkgs.mcp-nixos;
+      defaultText = lib.literalExpression "inputs.mcp-nixos.packages.\${system}.default, or pkgs.mcp-nixos if the flake has no mcp-nixos input";
+      description = ''
+        mcp-nixos build behind the nixos-search MCP server, also put on PATH
+        as `mcp-nixos` for project `.mcp.json` files. Comes from the consuming
+        flake's locked `mcp-nixos` input when it has one, otherwise nixpkgs.
+      '';
+    };
+
     settings = mkOption {
       inherit (jsonFormat) type;
       default = { };
@@ -79,7 +95,10 @@ in
   };
 
   config = mkIf cfg.enable {
-    home.packages = with pkgs; [ jq ];
+    home.packages = [
+      pkgs.jq
+      cfg.nixosSearch.package
+    ];
 
     programs.claude-code = {
       enable = true;
@@ -87,14 +106,8 @@ in
       # Sonnet agents the main thread delegates to; Explore overrides the built-in,
       # which otherwise runs on the main model.
       agentsDir = ./claude-code/agents;
-      mcpServers.nixos-search = {
-        command = "nix";
-        args = [
-          "run"
-          "github:utensils/mcp-nixos"
-          "--"
-        ];
-      };
+      # Pinned build, not `nix run github:...`, which ran the upstream head.
+      mcpServers.nixos-search.command = lib.getExe cfg.nixosSearch.package;
     };
     # Saved workflows, run as /review-loop and /fleet-check.
     home.file."${config.programs.claude-code.configDir}/workflows".source = ./claude-code/workflows;
@@ -146,9 +159,13 @@ in
           "mattpocock-skills:wizard"
           "mattpocock-skills:writing-for-agents"
         ] (_: "off");
+        # Pinned to the commit of the worktrunk release matching the `wt` from
+        # nixpkgs (v0.83.0), so the plugin doesn't follow upstream's default
+        # branch. A full SHA in `ref` needs Claude Code 2.1.324 or later.
         extraKnownMarketplaces.worktrunk.source = {
           source = "github";
           repo = "max-sixty/worktrunk";
+          ref = "da19a7ac8fc58b33e49ae840e5bb24f4de0661cc";
         };
         tui = "fullscreen";
         skipDangerousModePermissionPrompt = true;
