@@ -25,7 +25,7 @@ in
         audio.enable = true;
         bitwarden.enable = true;
       };
-      gui.qtile.enable = pkgs.stdenv.isLinux;
+      gui.qtile.enable = pkgs.stdenv.hostPlatform.isLinux;
     };
   };
 }

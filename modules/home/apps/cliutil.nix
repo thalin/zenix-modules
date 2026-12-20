@@ -29,7 +29,7 @@ in
       just
       comma
       nix-index
-    ] ++ lib.optionals (pkgs.stdenv.isLinux) [ 
+    ] ++ lib.optionals (pkgs.stdenv.hostPlatform.isLinux) [ 
       usbutils
       psmisc
       herdr

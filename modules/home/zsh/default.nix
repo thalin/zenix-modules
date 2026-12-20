@@ -70,7 +70,7 @@ in
       # (askpass, xdg-open, ...) fail with "Can't open display". Once the
       # file is gone, re-read DISPLAY/XAUTHORITY from systemd --user, which
       # qtile's autostart imports at each login.
-      initContent = lib.optionalString pkgs.stdenv.isLinux ''
+      initContent = lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
         _zen_refresh_xauth() {
           [[ -n $XAUTHORITY && ! -e $XAUTHORITY ]] || return 0
           local line

@@ -44,7 +44,7 @@ in
       ".config/qtile/autostart-wayland.sh".source = ./autostart-wayland.sh;
     }; # home.file
 
-    home.packages = lib.optionals (pkgs.stdenv.isLinux) [ 
+    home.packages = lib.optionals (pkgs.stdenv.hostPlatform.isLinux) [ 
       pkgs.networkmanagerapplet
       pkgs.picom
       pkgs.kitty
@@ -69,17 +69,19 @@ in
     # agent, which polkit 127 rejects with "No session for cookie" no matter
     # the password. The autostart scripts restart it once the display env
     # is imported, as for picom.
-    services.polkit-gnome.enable = pkgs.stdenv.isLinux;
+    services.polkit-gnome.enable = pkgs.stdenv.hostPlatform.isLinux;
 
     programs.kitty = {
-      enable = pkgs.stdenv.isLinux;
+      enable = pkgs.stdenv.hostPlatform.isLinux;
     };
 
     # Launcher for mod+p; rofi 2.x runs under both X11 and qtile-wayland
     programs.rofi = {
-      enable = pkgs.stdenv.isLinux;
-      modes = [ "drun" "run" ];
-      terminal = "kitty";
+      enable = pkgs.stdenv.hostPlatform.isLinux;
+      settings = {
+        modes = [ "drun" "run" ];
+        terminal = "kitty";
+      };
       # A centred, bordered window instead of rofi's default 50%-of-monitor
       # width (which is a whole screen with fake_screens). Merges with the
       # stylix theme; em units scale with the font size.
